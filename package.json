@@ -1,0 +1,22 @@
+{
+  "name": "pancafe-pro",
+  "version": "0.1.0",
+  "private": true,
+  "description": "PanCafe Pro — professional internet & gaming cafe management suite",
+  "workspaces": [
+    "shared",
+    "server",
+    "admin",
+    "client-agent"
+  ],
+  "scripts": {
+    "build": "npm run build -w shared && npm run build -w server && npm run build -w admin",
+    "typecheck": "npm run typecheck -w shared && npm run typecheck -w server && npm run typecheck -w admin",
+    "dev:server": "npm run dev -w server",
+    "dev:admin": "npm run dev -w admin",
+    "seed": "npm run seed -w server"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

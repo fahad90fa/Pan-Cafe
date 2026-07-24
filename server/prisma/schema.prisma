@@ -1,0 +1,277 @@
+// PanCafe Pro — database schema (SQLite; string unions instead of enums).
+// All money values are integers in minor units.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model StaffUser {
+  id                 String   @id @default(cuid())
+  username           String   @unique
+  passwordHash       String
+  displayName        String
+  role               String   @default("CASHIER") // ADMIN | CASHIER
+  active             Boolean  @default(true)
+  mustChangePassword Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  refreshTokens      RefreshToken[]
+  sessionsStarted    Session[]
+  memberTransactions MemberTransaction[]
+  stockMovements     StockMovement[]
+  orders             Order[]
+  payments           Payment[]
+  shifts             Shift[]
+  auditLogs          AuditLog[]
+}
+
+model RefreshToken {
+  id           String    @id @default(cuid())
+  tokenHash    String    @unique
+  staffId      String
+  staff        StaffUser @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  replacedById String?
+  ip           String?
+  userAgent    String?
+  createdAt    DateTime  @default(now())
+
+  @@index([staffId])
+}
+
+model Computer {
+  id              String    @id @default(cuid())
+  name            String    @unique
+  zone            String    @default("Main")
+  status          String    @default("OFFLINE") // OFFLINE | LOCKED | IN_SESSION | MAINTENANCE
+  // one-time enrollment token (hashed); cleared once the agent enrolls
+  enrollTokenHash String?
+  deviceKeyHash   String? // long-lived agent credential (hashed)
+  enrolledAt      DateTime?
+  lastSeenAt      DateTime?
+  agentVersion    String?
+  ipAddress       String?
+  specs           String?
+  active          Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  sessions  Session[]
+  printJobs PrintJob[]
+}
+
+model Tariff {
+  id           String  @id @default(cuid())
+  name         String  @unique
+  kind         String  @default("HOURLY") // HOURLY | PACKAGE
+  pricePerHour Int     @default(0)
+  fixedMinutes Int?
+  fixedPrice   Int?
+  description  String?
+  isDefault    Boolean @default(false)
+  active       Boolean @default(true)
+  createdAt    DateTime @default(now())
+
+  sessions Session[]
+}
+
+model Member {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  fullName  String
+  phone     String?
+  email     String?
+  balance   Int      @default(0)
+  active    Boolean  @default(true)
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  transactions MemberTransaction[]
+  sessions     Session[]
+  orders       Order[]
+  payments     Payment[]
+  printJobs    PrintJob[]
+}
+
+model MemberTransaction {
+  id        String    @id @default(cuid())
+  memberId  String
+  member    Member    @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  type      String // TOPUP | SPEND | REFUND | ADJUST
+  amount    Int // signed: TOPUP positive, SPEND negative
+  note      String?
+  staffId   String?
+  staff     StaffUser? @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  sessionId String?
+  orderId   String?
+  createdAt DateTime  @default(now())
+
+  @@index([memberId])
+}
+
+model Session {
+  id             String    @id @default(cuid())
+  computerId     String
+  computer       Computer  @relation(fields: [computerId], references: [id])
+  memberId       String?
+  member         Member?   @relation(fields: [memberId], references: [id], onDelete: SetNull)
+  staffId        String?
+  staff          StaffUser? @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  tariffId       String?
+  tariff         Tariff?   @relation(fields: [tariffId], references: [id], onDelete: SetNull)
+  mode           String // PREPAID_TIME | OPEN_TIME | MEMBER_BALANCE
+  status         String    @default("ACTIVE") // ACTIVE | COMPLETED | CANCELLED
+  pricePerHour   Int       @default(0) // frozen copy of the tariff rate at start
+  startedAt      DateTime  @default(now())
+  plannedMinutes Int?
+  endedAt        DateTime?
+  pausedAt       DateTime?
+  pausedMsTotal  Int       @default(0)
+  warningSentAt  DateTime?
+  amountDue      Int       @default(0)
+  amountPaid     Int       @default(0)
+  createdAt      DateTime  @default(now())
+
+  orders   Order[]
+  payments Payment[]
+
+  @@index([computerId, status])
+  @@index([status])
+}
+
+model Product {
+  id                String  @id @default(cuid())
+  name              String  @unique
+  sku               String? @unique
+  category          String  @default("General")
+  purchasePrice     Int     @default(0)
+  salePrice         Int     @default(0)
+  stockQty          Int     @default(0)
+  lowStockThreshold Int     @default(5)
+  active            Boolean @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  stockMovements StockMovement[]
+  orderItems     OrderItem[]
+}
+
+model StockMovement {
+  id        String    @id @default(cuid())
+  productId String
+  product   Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  type      String // PURCHASE | SALE | ADJUST | WASTE
+  qty       Int // signed
+  unitCost  Int?
+  note      String?
+  staffId   String?
+  staff     StaffUser? @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  createdAt DateTime  @default(now())
+
+  @@index([productId])
+}
+
+model Order {
+  id        String    @id @default(cuid())
+  sessionId String?
+  session   Session?  @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  memberId  String?
+  member    Member?   @relation(fields: [memberId], references: [id], onDelete: SetNull)
+  staffId   String?
+  staff     StaffUser? @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  status    String    @default("PAID") // PAID | ON_SESSION | CANCELLED
+  total     Int       @default(0)
+  createdAt DateTime  @default(now())
+
+  items    OrderItem[]
+  payments Payment[]
+
+  @@index([sessionId])
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  qty       Int
+  unitPrice Int
+  total     Int
+}
+
+model Payment {
+  id        String    @id @default(cuid())
+  amount    Int
+  method    String // CASH | CARD | MEMBER_BALANCE
+  sessionId String?
+  session   Session?  @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  orderId   String?
+  order     Order?    @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  memberId  String?
+  member    Member?   @relation(fields: [memberId], references: [id], onDelete: SetNull)
+  staffId   String?
+  staff     StaffUser? @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  shiftId   String?
+  shift     Shift?    @relation(fields: [shiftId], references: [id], onDelete: SetNull)
+  note      String?
+  createdAt DateTime  @default(now())
+
+  @@index([shiftId])
+  @@index([createdAt])
+}
+
+model Shift {
+  id          String    @id @default(cuid())
+  staffId     String
+  staff       StaffUser @relation(fields: [staffId], references: [id])
+  openedAt    DateTime  @default(now())
+  closedAt    DateTime?
+  openingCash Int       @default(0)
+  closingCash Int?
+  expectedCash Int?
+  notes       String?
+
+  payments Payment[]
+
+  @@index([staffId])
+}
+
+model PrintJob {
+  id         String    @id @default(cuid())
+  computerId String?
+  computer   Computer? @relation(fields: [computerId], references: [id], onDelete: SetNull)
+  memberId   String?
+  member     Member?   @relation(fields: [memberId], references: [id], onDelete: SetNull)
+  pages      Int
+  amount     Int
+  note       String?
+  createdAt  DateTime  @default(now())
+}
+
+model Setting {
+  key   String @id
+  value String
+}
+
+model AuditLog {
+  id        String    @id @default(cuid())
+  staffId   String?
+  staff     StaffUser? @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  action    String
+  entity    String
+  entityId  String?
+  detail    String?
+  ip        String?
+  createdAt DateTime  @default(now())
+
+  @@index([createdAt])
+}
