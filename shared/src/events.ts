@@ -16,6 +16,7 @@ export const EV_SESSION_WARNING = 'session:warning';
 export const EV_AGENT_ONLINE = 'agent:online';
 export const EV_AGENT_OFFLINE = 'agent:offline';
 export const EV_STOCK_LOW = 'stock:low';
+export const EV_SCREENSHOT_READY = 'screenshot:ready'; // { computerId, dataUrl, capturedAt }
 
 /** Server -> agent */
 export const EV_AGENT_UNLOCK = 'agent:unlock';
@@ -23,7 +24,9 @@ export const EV_AGENT_LOCK = 'agent:lock';
 export const EV_AGENT_UPDATE = 'agent:update'; // refreshed session view (timer)
 export const EV_AGENT_COMMAND = 'agent:command'; // RemoteCommandPayload
 export const EV_AGENT_WARNING = 'agent:warning'; // { remainingSeconds }
+export const EV_AGENT_SCREENSHOT = 'agent:screenshot'; // { requestId, maxWidth } capture request
 
 /** Agent -> server */
 export const EV_AGENT_HELLO = 'agent:hello'; // { agentVersion }
 export const EV_AGENT_HEARTBEAT = 'agent:heartbeat';
+export const EV_AGENT_SCREENSHOT_DATA = 'agent:screenshot:data'; // { requestId, dataUrl }

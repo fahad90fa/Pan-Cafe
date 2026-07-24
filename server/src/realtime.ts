@@ -7,9 +7,12 @@ import {
   EV_AGENT_LOCK,
   EV_AGENT_OFFLINE,
   EV_AGENT_ONLINE,
+  EV_AGENT_SCREENSHOT_DATA,
   EV_AGENT_UNLOCK,
   EV_COMPUTERS_CHANGED,
+  EV_SCREENSHOT_READY,
   type AgentSessionView,
+  type ScreenshotFrame,
 } from '@pancafe/shared';
 import { config } from './config';
 import { prisma } from './db';
@@ -124,6 +127,18 @@ async function handleAgentConnection(socket: Socket): Promise<void> {
     prisma.computer
       .update({ where: { id: computerId }, data: { lastSeenAt: new Date() } })
       .catch(() => undefined);
+  });
+
+  // Relay screenshot frames from this agent to all dashboards.
+  socket.on(EV_AGENT_SCREENSHOT_DATA, (p: { requestId?: string; dataUrl?: string }) => {
+    if (typeof p?.dataUrl !== 'string' || p.dataUrl.length === 0) return;
+    // Cap payload defensively (~1.5MB base64) so a rogue agent can't flood dashboards.
+    if (p.dataUrl.length > 1_500_000) return;
+    emitDashboard(EV_SCREENSHOT_READY, {
+      computerId,
+      dataUrl: p.dataUrl,
+      capturedAt: new Date().toISOString(),
+    } satisfies ScreenshotFrame);
   });
 
   socket.on('disconnect', () => {

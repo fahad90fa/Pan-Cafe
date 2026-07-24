@@ -1,12 +1,21 @@
 import { execFile } from 'node:child_process';
 import path from 'node:path';
-import { BrowserWindow, app, globalShortcut, ipcMain, screen } from 'electron';
+import {
+  BrowserWindow,
+  app,
+  desktopCapturer,
+  globalShortcut,
+  ipcMain,
+  screen,
+} from 'electron';
 import { io, type Socket } from 'socket.io-client';
 import {
   AGENT_NAMESPACE,
   EV_AGENT_COMMAND,
   EV_AGENT_HEARTBEAT,
   EV_AGENT_LOCK,
+  EV_AGENT_SCREENSHOT,
+  EV_AGENT_SCREENSHOT_DATA,
   EV_AGENT_UNLOCK,
   EV_AGENT_UPDATE,
   EV_AGENT_WARNING,
@@ -15,7 +24,10 @@ import {
 } from '@pancafe/shared';
 import { loadConfig, saveConfig, type AgentConfig } from './config';
 
-const AGENT_VERSION = '0.1.0';
+const AGENT_VERSION = '0.2.0';
+
+/** Transparent, click-through window that eats all input during FREEZE_INPUT. */
+let freezeWin: BrowserWindow | null = null;
 
 let config: AgentConfig | null = null;
 let socket: Socket | null = null;
@@ -160,6 +172,69 @@ function runSystemCommand(kind: 'RESTART' | 'SHUTDOWN'): void {
   }
 }
 
+function setMuted(muted: boolean): void {
+  // OS-level mute so the operator can silence a station remotely.
+  if (process.platform === 'win32') {
+    // nircmd is optional; fall back silently if unavailable.
+    execFile('nircmd.exe', ['mutesysvolume', muted ? '1' : '0'], () => undefined);
+  } else {
+    execFile('amixer', ['set', 'Master', muted ? 'mute' : 'unmute'], () => undefined);
+  }
+}
+
+function createFreezeWindow(): void {
+  if (freezeWin) return;
+  const { width, height } = screen.getPrimaryDisplay().bounds;
+  freezeWin = new BrowserWindow({
+    x: 0,
+    y: 0,
+    width,
+    height,
+    frame: false,
+    transparent: true,
+    resizable: false,
+    movable: false,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    focusable: true,
+    hasShadow: false,
+    backgroundColor: '#00000001',
+    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
+  });
+  freezeWin.setAlwaysOnTop(true, 'screen-saver');
+  freezeWin.setIgnoreMouseEvents(false); // capture (swallow) all mouse input
+  void freezeWin.loadURL(
+    'data:text/html,<body style="margin:0;background:transparent;cursor:not-allowed"></body>'
+  );
+  // Eat every key that reaches the freeze layer.
+  freezeWin.webContents.on('before-input-event', (event) => event.preventDefault());
+  freezeWin.on('closed', () => (freezeWin = null));
+}
+
+function removeFreezeWindow(): void {
+  freezeWin?.destroy();
+  freezeWin = null;
+}
+
+async function captureScreen(requestId: string, maxWidth = 480): Promise<void> {
+  try {
+    const display = screen.getPrimaryDisplay();
+    const scale = maxWidth / display.size.width;
+    const sources = await desktopCapturer.getSources({
+      types: ['screen'],
+      thumbnailSize: {
+        width: maxWidth,
+        height: Math.round(display.size.height * scale),
+      },
+    });
+    const primary = sources[0];
+    const dataUrl = primary ? primary.thumbnail.toDataURL() : '';
+    socket?.emit(EV_AGENT_SCREENSHOT_DATA, { requestId, dataUrl });
+  } catch {
+    socket?.emit(EV_AGENT_SCREENSHOT_DATA, { requestId, dataUrl: '' });
+  }
+}
+
 function handleCommand(payload: RemoteCommandPayload): void {
   switch (payload.type) {
     case 'LOCK':
@@ -177,6 +252,18 @@ function handleCommand(payload: RemoteCommandPayload): void {
     case 'MESSAGE':
       if (unlocked) sendToOverlay('message', { text: payload.message ?? '' });
       else sendToLock('message', { text: payload.message ?? '' });
+      break;
+    case 'MUTE':
+      setMuted(true);
+      break;
+    case 'UNMUTE':
+      setMuted(false);
+      break;
+    case 'FREEZE_INPUT':
+      createFreezeWindow();
+      break;
+    case 'UNFREEZE_INPUT':
+      removeFreezeWindow();
       break;
     case 'RESTART':
     case 'SHUTDOWN':
@@ -216,6 +303,9 @@ function connect(): void {
   socket.on(EV_AGENT_UPDATE, (p: unknown) => sendToOverlay('tick', p));
   socket.on(EV_AGENT_WARNING, (p: unknown) => sendToOverlay('warning', p));
   socket.on(EV_AGENT_COMMAND, (p: RemoteCommandPayload) => handleCommand(p));
+  socket.on(EV_AGENT_SCREENSHOT, (p: { requestId?: string; maxWidth?: number }) => {
+    if (p?.requestId) void captureScreen(p.requestId, p.maxWidth);
+  });
 
   setInterval(() => {
     if (socket?.connected) socket.emit(EV_AGENT_HEARTBEAT);

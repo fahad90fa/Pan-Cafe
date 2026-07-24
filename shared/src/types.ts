@@ -34,7 +34,18 @@ export type RemoteCommandType =
   | 'UNLOCK'
   | 'MESSAGE'
   | 'RESTART'
-  | 'SHUTDOWN';
+  | 'SHUTDOWN'
+  | 'MUTE'
+  | 'UNMUTE'
+  | 'FREEZE_INPUT' // block keyboard + mouse without hiding the screen
+  | 'UNFREEZE_INPUT';
+
+/** A screenshot pushed from an agent and relayed to dashboards. */
+export interface ScreenshotFrame {
+  computerId: string;
+  dataUrl: string;
+  capturedAt: string;
+}
 
 export interface StaffUserDTO {
   id: string;
