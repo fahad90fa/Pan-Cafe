@@ -10,6 +10,7 @@ import {
   Info,
   LayoutGrid,
   LogOut,
+  MonitorPlay,
   Settings as SettingsIcon,
   ShieldCheck,
   ShoppingCart,
@@ -29,6 +30,7 @@ import { Button, Field, Input, Modal, cn } from './ui';
 
 const NAV = [
   { to: '/', label: 'Floor Map', icon: LayoutGrid, end: true },
+  { to: '/monitoring', label: 'Monitoring', icon: MonitorPlay },
   { to: '/sessions', label: 'Sessions', icon: History },
   { to: '/members', label: 'Members', icon: Users },
   { to: '/pos', label: 'Point of Sale', icon: ShoppingCart },

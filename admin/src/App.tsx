@@ -6,6 +6,7 @@ import Login from './pages/Login';
 import { useAuth } from './store/auth';
 
 const FloorMap = lazy(() => import('./pages/FloorMap'));
+const Monitoring = lazy(() => import('./pages/Monitoring'));
 const Sessions = lazy(() => import('./pages/Sessions'));
 const Members = lazy(() => import('./pages/Members'));
 const Pos = lazy(() => import('./pages/Pos'));
@@ -62,6 +63,14 @@ export default function App() {
             element={
               <Suspense fallback={<Splash />}>
                 <FloorMap />
+              </Suspense>
+            }
+          />
+          <Route
+            path="monitoring"
+            element={
+              <Suspense fallback={<Splash />}>
+                <Monitoring />
               </Suspense>
             }
           />
