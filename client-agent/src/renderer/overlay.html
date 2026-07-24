@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Session</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+  html, body { height: 100%; background: transparent; overflow: hidden; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .chip {
+    height: 60px; margin: 8px;
+    display: flex; align-items: center; gap: 12px;
+    padding: 0 16px;
+    border-radius: 16px;
+    background: rgba(10,12,16,.88);
+    border: 1px solid rgba(34,211,238,.35);
+    box-shadow: 0 0 22px rgba(34,211,238,.18);
+    backdrop-filter: blur(8px);
+    color: #f4f6fa;
+  }
+  .chip.warn { border-color: rgba(250,178,25,.6); animation: blink 1.2s infinite; }
+  @keyframes blink { 50% { box-shadow: 0 0 30px rgba(250,178,25,.4); } }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #0ca30c; animation: pulse 2s infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+  .info { flex: 1; min-width: 0; }
+  .label { font-size: 9px; letter-spacing: .22em; text-transform: uppercase; color: #8a8f9c; }
+  .time { font-size: 22px; font-weight: 700; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
+  .msg {
+    position: fixed; inset: 8px; border-radius: 16px; display: none;
+    align-items: center; justify-content: center; text-align: center;
+    background: rgba(34,211,238,.14); border: 1px solid rgba(34,211,238,.5);
+    color: #d6f7fd; font-size: 12px; padding: 8px;
+  }
+</style>
+</head>
+<body>
+  <div class="chip" id="chip">
+    <div class="dot"></div>
+    <div class="info">
+      <div class="label" id="label">TIME LEFT</div>
+      <div class="time" id="time">--:--</div>
+    </div>
+  </div>
+  <div class="msg" id="msg"></div>
+<script>
+  // remaining==null means open time: count up instead of down
+  let remaining = null;
+  let elapsed = 0;
+  let lastSync = Date.now();
+  let openTime = false;
+
+  window.agent.on('session', (v) => {
+    if (!v) return;
+    openTime = v.remainingSeconds == null;
+    remaining = v.remainingSeconds;
+    elapsed = 0;
+    lastSync = Date.now();
+    document.getElementById('label').textContent = openTime ? 'SESSION TIME' : 'TIME LEFT';
+  });
+  window.agent.on('tick', (p) => {
+    if (!p) return;
+    remaining = p.remainingSeconds ?? null;
+    elapsed = p.elapsedSeconds ?? elapsed;
+    openTime = p.remainingSeconds == null;
+    lastSync = Date.now();
+  });
+  window.agent.on('warning', () => {
+    document.getElementById('chip').classList.add('warn');
+  });
+  let msgTimer;
+  window.agent.on('message', (p) => {
+    const el = document.getElementById('msg');
+    el.textContent = (p && p.text) || '';
+    el.style.display = 'flex';
+    clearTimeout(msgTimer);
+    msgTimer = setTimeout(() => { el.style.display = 'none'; }, 10000);
+  });
+
+  function fmt(total) {
+    total = Math.max(0, Math.floor(total));
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = total % 60;
+    const mm = String(m).padStart(2, '0');
+    const ss = String(s).padStart(2, '0');
+    return h > 0 ? h + ':' + mm + ':' + ss : mm + ':' + ss;
+  }
+
+  setInterval(() => {
+    const drift = (Date.now() - lastSync) / 1000;
+    const el = document.getElementById('time');
+    if (openTime) {
+      el.textContent = fmt(elapsed + drift);
+    } else if (remaining != null) {
+      const left = remaining - drift;
+      el.textContent = fmt(left);
+      if (left <= 300) document.getElementById('chip').classList.add('warn');
+    }
+  }, 1000);
+</script>
+</body>
+</html>
