@@ -1,0 +1,31 @@
+{
+  "name": "@pancafe/operator-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "PanCafe Pro operator desktop — native control station for the counter PC",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/copy-assets.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "npm run build && electron .",
+    "package:win": "npm run build && electron-builder --win"
+  },
+  "devDependencies": {
+    "@pancafe/shared": "*",
+    "electron": "^31.3.1",
+    "typescript": "^5.5.4"
+  },
+  "build": {
+    "appId": "com.pancafe.operator",
+    "productName": "PanCafe Pro Operator",
+    "files": ["dist/**/*"],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true
+    }
+  }
+}

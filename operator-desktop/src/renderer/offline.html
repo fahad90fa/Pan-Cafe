@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Server unreachable</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: #0a0c10; color: #f4f6fa;
+    display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px;
+  }
+  .box { max-width: 380px; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: #d03b3b; margin: 0 auto 18px; animation: pulse 1.8s infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+  h1 { font-size: 20px; }
+  p { margin-top: 10px; font-size: 13px; color: #8a8f9c; line-height: 1.5; }
+  button {
+    margin-top: 22px; height: 42px; padding: 0 24px;
+    background: rgba(34,211,238,.15); color: #22d3ee;
+    border: 1px solid rgba(34,211,238,.4); border-radius: 12px;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  button:hover { background: rgba(34,211,238,.25); }
+</style>
+</head>
+<body>
+  <div class="box">
+    <div class="dot"></div>
+    <h1>Waiting for the cafe server</h1>
+    <p>The PanCafe Pro server isn't responding yet. Make sure it's running on the counter PC, then retry.</p>
+    <button onclick="location.reload()">Retry connection</button>
+  </div>
+<script>
+  // Auto-retry every 5s in case the server is still starting up.
+  setTimeout(() => location.reload(), 5000);
+</script>
+</body>
+</html>

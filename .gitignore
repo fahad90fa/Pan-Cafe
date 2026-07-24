@@ -1,0 +1,16 @@
+node_modules/
+dist/
+build/
+*.log
+.env
+.env.local
+*.db
+*.db-journal
+*.sqlite
+server/prisma/dev.db*
+server/uploads/
+admin/dist/
+client-agent/out/
+client-agent/dist/
+.DS_Store
+coverage/

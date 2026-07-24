@@ -1,0 +1,35 @@
+{
+  "name": "@pancafe/client-agent",
+  "version": "0.1.0",
+  "private": true,
+  "description": "PanCafe Pro client agent — kiosk lock screen for cafe PCs",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/copy-assets.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "npm run build && electron .",
+    "package:win": "npm run build && electron-builder --win"
+  },
+  "dependencies": {
+    "socket.io-client": "^4.7.5"
+  },
+  "devDependencies": {
+    "@pancafe/shared": "*",
+    "electron": "^31.3.1",
+    "typescript": "^5.5.4"
+  },
+  "build": {
+    "appId": "com.pancafe.agent",
+    "productName": "PanCafe Agent",
+    "files": ["dist/**/*"],
+    "win": {
+      "target": "nsis",
+      "requestedExecutionLevel": "highestAvailable"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": true,
+      "runAfterFinish": true
+    }
+  }
+}

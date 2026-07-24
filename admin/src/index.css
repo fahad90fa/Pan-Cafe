@@ -1,0 +1,61 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  /* chart chrome (validated against card surface #12151c) */
+  --chart-grid: #232837;
+  --chart-axis: #383e4e;
+  --chart-ink: #f4f6fa;
+  --chart-ink-2: #8a8f9c;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-bg text-ink font-sans antialiased;
+  background-image:
+    radial-gradient(1200px 600px at 80% -10%, rgba(34, 211, 238, 0.07), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(57, 135, 229, 0.06), transparent 60%);
+  background-attachment: fixed;
+}
+
+/* slim neon scrollbars */
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: #232837;
+  border-radius: 8px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: #0e7490;
+}
+
+/* skeleton shimmer for loading states */
+.skeleton {
+  @apply animate-shimmer rounded-lg;
+  background: linear-gradient(90deg, #181c26 25%, #232837 37%, #181c26 63%);
+  background-size: 400px 100%;
+}
+
+/* recessive focus ring in brand color */
+:focus-visible {
+  outline: 2px solid rgba(34, 211, 238, 0.6);
+  outline-offset: 2px;
+}
+
+input[type='number']::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}

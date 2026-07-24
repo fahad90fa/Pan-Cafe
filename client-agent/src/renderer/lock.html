@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>PanCafe — Locked</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+  html, body { height: 100%; cursor: default; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: #0a0c10;
+    background-image:
+      radial-gradient(900px 500px at 80% -10%, rgba(34,211,238,.08), transparent 60%),
+      radial-gradient(700px 400px at -10% 110%, rgba(57,135,229,.07), transparent 60%);
+    color: #f4f6fa;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  .wrap { text-align: center; animation: enter .6s ease-out; }
+  @keyframes enter { from { opacity: 0; transform: translateY(14px); } }
+  .logo {
+    width: 92px; height: 92px; margin: 0 auto 28px;
+    border-radius: 26px;
+    border: 1px solid rgba(34,211,238,.35);
+    background: rgba(34,211,238,.08);
+    display: flex; align-items: center; justify-content: center;
+    animation: glow 3s ease-in-out infinite;
+  }
+  @keyframes glow {
+    0%, 100% { box-shadow: 0 0 24px rgba(34,211,238,.18); }
+    50% { box-shadow: 0 0 52px rgba(34,211,238,.45); }
+  }
+  .logo svg { width: 44px; height: 44px; stroke: #22d3ee; }
+  h1 { font-size: 34px; letter-spacing: -0.5px; }
+  .cafe { color: #22d3ee; }
+  .pc {
+    margin-top: 10px; font-size: 13px; text-transform: uppercase;
+    letter-spacing: .35em; color: #8a8f9c;
+  }
+  .cta {
+    margin-top: 40px; font-size: 17px; color: #c3c7d1;
+    padding: 14px 30px; border: 1px solid #232837; border-radius: 16px;
+    display: inline-block; background: rgba(18,21,28,.75);
+  }
+  .clock { margin-top: 46px; font-size: 60px; font-weight: 700; letter-spacing: 2px; }
+  .date { margin-top: 6px; font-size: 14px; color: #8a8f9c; }
+  .status {
+    position: fixed; bottom: 22px; left: 0; right: 0;
+    font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: #8a8f9c;
+  }
+  .status .dot {
+    display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    margin-right: 7px; vertical-align: 1px;
+    background: #d03b3b;
+  }
+  .status.online .dot { background: #0ca30c; animation: pulse 2s infinite; }
+  @keyframes pulse { 50% { opacity: .4; } }
+  .msg {
+    position: fixed; top: 26px; left: 50%; transform: translateX(-50%);
+    max-width: 640px; padding: 14px 22px; border-radius: 14px;
+    background: rgba(34,211,238,.12); border: 1px solid rgba(34,211,238,.4);
+    color: #d6f7fd; font-size: 15px; display: none;
+  }
+</style>
+</head>
+<body>
+  <div class="msg" id="msg"></div>
+  <div class="wrap">
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round">
+        <rect x="4" y="4" width="16" height="16" rx="2"/>
+        <rect x="9" y="9" width="6" height="6"/>
+        <path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/>
+      </svg>
+    </div>
+    <h1><span class="cafe" id="cafe">PanCafe</span></h1>
+    <div class="pc" id="pc"></div>
+    <div class="cta">Ask the cashier to start your session</div>
+    <div class="clock" id="clock">--:--</div>
+    <div class="date" id="date"></div>
+  </div>
+  <div class="status" id="status"><span class="dot"></span><span id="statusText">CONNECTING…</span></div>
+<script>
+  function tickClock() {
+    const now = new Date();
+    document.getElementById('clock').textContent =
+      now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    document.getElementById('date').textContent =
+      now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  }
+  tickClock();
+  setInterval(tickClock, 5000);
+
+  window.agent.getState().then(applyState);
+  window.agent.on('state', applyState);
+  function applyState(s) {
+    if (!s) return;
+    document.getElementById('cafe').textContent = s.cafeName || 'PanCafe';
+    document.getElementById('pc').textContent = s.computerName || '';
+    const el = document.getElementById('status');
+    el.className = 'status' + (s.connected ? ' online' : '');
+    document.getElementById('statusText').textContent =
+      s.connected ? 'CONNECTED' : 'OFFLINE — WAITING FOR SERVER';
+  }
+
+  let msgTimer;
+  window.agent.on('message', (p) => {
+    const el = document.getElementById('msg');
+    el.textContent = (p && p.text) || '';
+    el.style.display = 'block';
+    clearTimeout(msgTimer);
+    msgTimer = setTimeout(() => { el.style.display = 'none'; }, 12000);
+  });
+
+  // no context menu, no drag
+  window.addEventListener('contextmenu', (e) => e.preventDefault());
+  window.addEventListener('dragstart', (e) => e.preventDefault());
+</script>
+</body>
+</html>
