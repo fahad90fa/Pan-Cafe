@@ -16,14 +16,26 @@ built as a modern LAN-first product.
 └─────────────────┘
 ```
 
-## Packages
+## Two editions
+
+PanCafe Pro ships in two backend/agent stacks that share one React dashboard:
+
+- **TypeScript edition** (repo root) — Node/Express + Electron. Cross-platform,
+  fully built, run and tested in this repo (this is the reference edition).
+- **C#/.NET edition** (`dotnet/`) — ASP.NET Core + WPF, the native Windows stack
+  for maximum business-grade kiosk hardening. Same REST API and behaviour;
+  build & run it on Windows per [`dotnet/BUILD.md`](dotnet/BUILD.md).
+
+## Packages (TypeScript edition)
 
 | Package | What it is |
 |---|---|
 | `server/` | The brain: REST API + realtime gateways + session engine + SQLite (Prisma) |
 | `admin/` | Animated dark-neon dashboard for cashiers & owners (React + Vite) |
 | `client-agent/` | Kiosk lock-screen agent installed on every customer PC (Electron) |
+| `operator-desktop/` | Native desktop control station for the counter PC (Electron + tray) |
 | `shared/` | Types, socket event names and money helpers shared by all three |
+| `dotnet/` | **C#/.NET edition** — ASP.NET Core server + WPF agent (see `dotnet/BUILD.md`) |
 
 ## Features
 

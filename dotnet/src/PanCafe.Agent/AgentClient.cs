@@ -37,7 +37,8 @@ public class AgentClient(AgentConfig config)
             .Build();
 
         _hub.On<AgentSessionView>("agent:unlock", v => OnUnlock?.Invoke(v));
-        _hub.On("agent:lock", () => OnLock?.Invoke());
+        // Server always sends a payload object with lock; match a 1-arg handler.
+        _hub.On<object>("agent:lock", _ => OnLock?.Invoke());
         _hub.On<TickPayload>("agent:update", p => OnTick?.Invoke(p));
         _hub.On<Dictionary<string, object>>("agent:warning", p =>
         {
