@@ -24,6 +24,8 @@ import { auditRouter } from './modules/audit';
 
 const app = express();
 
+// Only trust proxy headers when explicitly configured (see config.trustProxy).
+app.set('trust proxy', config.trustProxy);
 app.disable('x-powered-by');
 app.use(helmet({ contentSecurityPolicy: config.isProd ? undefined : false }));
 app.use(cors({ origin: config.corsOrigin, credentials: true }));

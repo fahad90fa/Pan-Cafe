@@ -16,9 +16,25 @@ function requiredSecret(name: string): string {
   return crypto.randomBytes(48).toString('hex');
 }
 
+/**
+ * Trust proxy setting for Express. When the server runs behind a reverse proxy
+ * (nginx/Caddy for TLS), set TRUST_PROXY to the number of proxy hops (e.g. 1)
+ * so req.ip is the real client IP — without it, per-IP rate limiting collapses
+ * to a single bucket and the audit log records the proxy's address. Left off
+ * (false) for the default direct-on-LAN cafe deployment, where trusting a
+ * spoofable X-Forwarded-For header would be a downgrade.
+ */
+function parseTrustProxy(): boolean | number {
+  const raw = process.env.TRUST_PROXY;
+  if (!raw) return false;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : raw === 'true';
+}
+
 export const config = {
   isProd,
   port: Number(process.env.PORT ?? 4000),
+  trustProxy: parseTrustProxy(),
   corsOrigin: process.env.CORS_ORIGIN ?? 'http://localhost:5173',
   jwtAccessSecret: requiredSecret('JWT_ACCESS_SECRET'),
   jwtRefreshSecret: requiredSecret('JWT_REFRESH_SECRET'),

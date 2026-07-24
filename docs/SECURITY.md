@@ -53,6 +53,26 @@ layer, what it defends against, and what remains the operator's responsibility.
 - Prices and totals are always computed server-side from the database — a
   tampered client cannot set its own prices.
 - Errors never leak stack traces or internals to clients.
+- `trust proxy` is **off by default** (direct-on-LAN deployment) and only
+  enabled via `TRUST_PROXY` when a reverse proxy is actually in front — so a
+  spoofed `X-Forwarded-For` can't defeat per-IP rate limiting or forge audit
+  IPs.
+- Relayed agent screenshot frames are size-capped (1.5 MB) **and** rate-limited
+  (≤1/sec per agent) so a compromised agent can't flood connected dashboards.
+
+## Internal security review (self-audit)
+
+The generated server modules were audited for the classic failure modes. Verified
+correct: no user-enumeration on login (identical error for unknown user / wrong
+password / inactive), transactional refresh-token rotation with reuse detection,
+consistent `requireAdmin` on every privileged route, per-owner scoping on shift
+summaries, concurrency-guarded stock decrements and member-balance charges
+(`updateMany` + affected-row checks inside a transaction), and server-side
+pricing everywhere. Two deployment-hardening gaps were found and fixed (the
+`trust proxy` default and the screenshot flood-guard above). One accepted
+residual: access tokens remain valid for their ≤15-minute TTL after logout or
+deactivation — mitigated by the short TTL and immediate refresh-token revocation
+(standard stateless-JWT trade-off).
 
 ## Money & accountability
 

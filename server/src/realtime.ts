@@ -130,10 +130,17 @@ async function handleAgentConnection(socket: Socket): Promise<void> {
   });
 
   // Relay screenshot frames from this agent to all dashboards.
+  // Frames are only ever requested by staff (~1 per 6s per PC); throttle to a
+  // safe ceiling so a compromised agent can't flood every open dashboard.
+  let lastFrameAt = 0;
+  const MIN_FRAME_INTERVAL_MS = 1000;
   socket.on(EV_AGENT_SCREENSHOT_DATA, (p: { requestId?: string; dataUrl?: string }) => {
     if (typeof p?.dataUrl !== 'string' || p.dataUrl.length === 0) return;
     // Cap payload defensively (~1.5MB base64) so a rogue agent can't flood dashboards.
     if (p.dataUrl.length > 1_500_000) return;
+    const now = Date.now();
+    if (now - lastFrameAt < MIN_FRAME_INTERVAL_MS) return; // drop excess frames
+    lastFrameAt = now;
     emitDashboard(EV_SCREENSHOT_READY, {
       computerId,
       dataUrl: p.dataUrl,
